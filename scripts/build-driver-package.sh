@@ -13,5 +13,6 @@ chmod 755 "$work/scripts/"*
 cp -R "$root/dist/RemoteBuddyMic.driver" "$work/payload/Library/Audio/Plug-Ins/HAL/"
 pkgbuild --root "$work/payload" --identifier com.zfdang.remote-buddy.mic.installer \
     --version 0.1.2 --scripts "$work/scripts" --install-location / "$work/component.pkg"
-"$root/scripts/build-installer-product.sh" "$work/component.pkg" "$root/dist/RemoteBuddy-Microphone.pkg"
+"$root/scripts/build-installer-product.sh" "$work/component.pkg" "$root/dist/RemoteBuddy-Microphone.pkg" \
+    "$(plutil -extract LSMinimumSystemVersion raw "$root/Resources/Info.plist")"
 echo 'Built unsigned, unnotarized installer with a pre-install audio interruption notice.'

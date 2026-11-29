@@ -6,11 +6,15 @@ source "$root/scripts/architecture.sh"
 work="$(mktemp -d "$root/.build/verify-package.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 pkgutil --expand-full "$root/dist/release/Remote_Buddy_${RELEASE_TAG}_macOS_${RELEASE_ARCH_LABEL}.pkg" "$work/expanded"
-python3 - "$work/expanded/Distribution" "$BUILD_ARCH" <<'PYTHON'
+minimum_system_version="$(plutil -extract LSMinimumSystemVersion raw "$root/Resources/Info.plist")"
+python3 - "$work/expanded/Distribution" "$BUILD_ARCH" "$minimum_system_version" <<'PYTHON'
 import sys
 import xml.etree.ElementTree as ET
-options = ET.parse(sys.argv[1]).getroot().find('options')
+distribution = ET.parse(sys.argv[1]).getroot()
+options = distribution.find('options')
 assert options is not None and options.get('hostArchitectures') == sys.argv[2], 'Installer architecture mismatch'
+os_version = distribution.find('allowed-os-versions/os-version')
+assert os_version is not None and os_version.get('min') == sys.argv[3], 'Installer minimum macOS version mismatch'
 PYTHON
 component="$work/expanded/RemoteBuddyPayload.pkg"
 test -s "$work/expanded/Resources/ReadMe.html"
@@ -28,6 +32,14 @@ codesign --verify --deep --strict "$app"
 codesign --verify --deep --strict "$driver"
 [[ "$(lipo -archs "$app/Contents/MacOS/RemoteBuddy")" == "$BUILD_ARCH" ]]
 [[ "$(lipo -archs "$driver/Contents/MacOS/RemoteBuddyMic")" == "$BUILD_ARCH" ]]
+[[ "$(plutil -extract LSMinimumSystemVersion raw "$app/Contents/Info.plist")" == "$minimum_system_version" ]]
+for binary in "$app/Contents/MacOS/RemoteBuddy" "$driver/Contents/MacOS/RemoteBuddyMic"; do
+    binary_minimum="$(xcrun vtool -show-build "$binary" | awk '$1 == "minos" { print $2 }')"
+    [[ "$binary_minimum" == "$minimum_system_version" ]] || {
+        echo "Minimum macOS version mismatch in $binary: $binary_minimum (expected $minimum_system_version)." >&2
+        exit 1
+    }
+done
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Contents/Info.plist")" == "$RELEASE_COMMIT_COUNT" ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :BuddyReleaseVersion' "$app/Contents/Info.plist")" == "$RELEASE_TAG" ]]
-echo 'Verified architecture-specific app, HAL driver, version and installation scripts.'
+echo 'Verified architecture-specific app, HAL driver, minimum macOS version and installation scripts.'

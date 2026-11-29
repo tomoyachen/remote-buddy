@@ -87,16 +87,40 @@ private struct CompatibilityScrollEdgeEffectModifier: ViewModifier {
 }
 
 private struct CompatibilityFocusEffectDisabledModifier: ViewModifier {
+    @ViewBuilder
     func body(content: Content) -> some View {
-        content.focusEffectDisabled()
+        if #available(macOS 14.0, *) {
+            content.focusEffectDisabled()
+        } else {
+            content
+        }
     }
 }
 
 private struct CompatibilityRoundedButtonBorderShapeModifier: ViewModifier {
     let radius: CGFloat
 
+    @ViewBuilder
     func body(content: Content) -> some View {
-        content.buttonBorderShape(.roundedRectangle(radius: radius))
+        if #available(macOS 14.0, *) {
+            content.buttonBorderShape(.roundedRectangle(radius: radius))
+        } else {
+            content.buttonBorderShape(.roundedRectangle)
+        }
+    }
+}
+
+private struct CompatibilityOnChangeModifier<Value: Equatable>: ViewModifier {
+    let value: Value
+    let action: (Value) -> Void
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(macOS 14.0, *) {
+            content.onChange(of: value) { _, newValue in action(newValue) }
+        } else {
+            content.onChange(of: value, perform: action)
+        }
     }
 }
 
@@ -127,6 +151,10 @@ private struct CompatibilityTintedGlassModifier<GlassShape: Shape>: ViewModifier
 }
 
 extension View {
+    func compatibilityOnChange<Value: Equatable>(of value: Value, perform action: @escaping (Value) -> Void) -> some View {
+        modifier(CompatibilityOnChangeModifier(value: value, action: action))
+    }
+
     func compatibilityButtonStyle(_ style: CompatibilityButtonStyle) -> some View {
         modifier(CompatibilityButtonStyleModifier(style: style))
     }

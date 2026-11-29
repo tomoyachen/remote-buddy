@@ -2,6 +2,7 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 source "$root/scripts/architecture.sh"
+minimum_system_version="$(plutil -extract LSMinimumSystemVersion raw "$root/Resources/Info.plist")"
 work="$root/.build/buddy-driver"
 source="$work/BlackHole"
 revision=561d934c77a1fa64987e01ccabe890fed30e181f
@@ -28,7 +29,7 @@ staging="$(mktemp -d "$root/dist/.driver-build.XXXXXX")"
 trap 'rm -rf "$staging"' EXIT
 driver="$staging/RemoteBuddyMic.driver"
 mkdir -p "$driver/Contents/MacOS" "$driver/Contents/Resources"
-xcrun clang -arch "$BUILD_ARCH" -mmacosx-version-min=14.0 -bundle -O2 -Werror=format-extra-args \
+xcrun clang -arch "$BUILD_ARCH" -mmacosx-version-min="$minimum_system_version" -bundle -O2 -Werror=format-extra-args \
     -framework CoreFoundation -framework CoreAudio -framework Accelerate \
     '-DkDriver_Name="BuddyMic2ch"' '-DkPlugIn_BundleID="com.zfdang.remote-buddy.mic"' \
     '-DkDevice_Name="Remote Buddy Mic"' -DkNumber_Of_Channels=2 -DkHas_Driver_Name_Format=0 \

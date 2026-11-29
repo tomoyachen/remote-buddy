@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Expand the uninstall package and validate choices and scripts without executing them."""
 from pathlib import Path
+import plistlib
 import subprocess
 import sys
 import tempfile
@@ -15,6 +16,9 @@ with tempfile.TemporaryDirectory() as directory:
     subprocess.run(['pkgutil', '--expand-full', str(package), str(expanded)], check=True)
     distribution = ET.parse(expanded / 'Distribution')
     assert set(distribution.find('options').get('hostArchitectures').split(',')) == {'arm64', 'x86_64'}
+    with (root.parent / 'Resources/Info.plist').open('rb') as file:
+        minimum_system_version = plistlib.load(file)['LSMinimumSystemVersion']
+    assert distribution.find('allowed-os-versions/os-version').get('min') == minimum_system_version
     for element in ['welcome', 'readme', 'conclusion']:
         document = distribution.find(element)
         assert document is not None

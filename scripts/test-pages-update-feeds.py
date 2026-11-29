@@ -54,7 +54,7 @@ class FeedDeploymentTests(unittest.TestCase):
             package = self.root / f'Remote_Buddy_{self.tag}_macOS_{arch}.pkg'
             package.write_bytes(f'package-{arch}'.encode())
             self.release['assets'].append({'name': package.name, 'size': package.stat().st_size})
-            appcast.generate(package, self.tag, '43', base64.b64encode(bytes(64)).decode(), self.root / f'appcast-{arch}.xml')
+            appcast.generate(package, self.tag, '43', base64.b64encode(bytes(64)).decode(), self.root / f'appcast-{arch}.xml', minimum_system_version='13.0')
 
     def test_existing_release_restores_published_packages_with_their_feeds(self):
         workflow = Path(__file__).resolve().parents[1] / '.github/workflows/release.yml'
@@ -345,13 +345,26 @@ shutil.copy2(pathlib.Path(os.environ['FIXTURE_LIVE'])/filename,args[args.index('
         self.assertNotIn("https://github.com", summary)
 
     def test_rebuild_pages_update_feeds_with_real_ed25519_signatures(self):
+        import plistlib
         priv_b64, pub_b64 = generate_disposable_keypair()
+
+        payload = self.root / 'signed_payload'
+        app_contents = payload / 'Applications' / 'Remote Buddy.app' / 'Contents'
+        app_contents.mkdir(parents=True)
+        with (app_contents / 'Info.plist').open('wb') as file:
+            plistlib.dump({
+                'CFBundleIdentifier': 'com.zfdang.remote-buddy',
+                'CFBundlePackageType': 'APPL',
+                'CFBundleVersion': '43',
+                'LSMinimumSystemVersion': '14.0',
+            }, file)
 
         pkgs = {}
         sigs = {}
         for arch in ['arm64', 'intel']:
             pkg = self.root / f'Remote_Buddy_{self.tag}_macOS_{arch}.pkg'
-            pkg.write_bytes(f'pkg-payload-{arch}'.encode())
+            subprocess.run(['pkgbuild', '--identifier', 'com.zfdang.remote-buddy.installer',
+                            '--root', str(payload), str(pkg)], check=True, capture_output=True)
             pkgs[arch] = pkg
             sigs[arch] = rebuild.sign_payload(pkg, priv_b64)
             for asset in self.release['assets']:
@@ -383,6 +396,9 @@ shutil.copy2(pathlib.Path(os.environ['FIXTURE_LIVE'])/filename,args[args.index('
                 output_dir=out
             )
             feeds.verify(out, self.release)
+            for arch in pkgs:
+                item = ET.parse(out / f'appcast-{arch}.xml').find('channel/item')
+                self.assertEqual(item.find(f'{{{appcast.SPARKLE}}}minimumSystemVersion').text, '14.0')
         finally:
             rebuild.get_embedded_public_key = orig_embedded
 
@@ -458,6 +474,7 @@ shutil.copy2(pathlib.Path(os.environ['FIXTURE_LIVE'])/filename,args[args.index('
             "CFBundleIdentifier": "com.zfdang.remote-buddy",
             "CFBundlePackageType": "APPL",
             "CFBundleVersion": "1043",
+            "LSMinimumSystemVersion": "14.0",
             "CFBundleShortVersionString": "26.11.08",
         }
         with open(app_dir / 'Info.plist', 'wb') as f:
@@ -473,6 +490,7 @@ shutil.copy2(pathlib.Path(os.environ['FIXTURE_LIVE'])/filename,args[args.index('
         extracted = rebuild.extract_version_from_pkg(pkg_path)
         self.assertEqual(extracted, '1043')
         self.assertNotEqual(extracted, '3')
+        self.assertEqual(appcast.read_packaged_app_info(pkg_path)['LSMinimumSystemVersion'], '14.0')
 
         # resolve_version prioritizes pkg_path over git rev-list or fallback
         resolved = rebuild.resolve_version('v99-10-12.043', pkg_path=pkg_path)

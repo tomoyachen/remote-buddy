@@ -5,6 +5,25 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 extension SettingsView {
+    @ViewBuilder
+    private var emptyConnectionState: some View {
+        let title = localization.text("connection.empty.title")
+        let detail = localization.text("connection.empty.detail")
+        if #available(macOS 14.0, *) {
+            ContentUnavailableView(title, systemImage: "appletvremote.gen4", description: Text(detail))
+        } else {
+            VStack(spacing: 8) {
+                Image(systemName: "appletvremote.gen4")
+                    .font(.largeTitle)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                Text(title).font(.title3.bold())
+                Text(detail).foregroundStyle(.secondary)
+            }
+            .multilineTextAlignment(.center)
+        }
+    }
+
     var connectionPage: some View {
         settingsPage {
             HStack(spacing: 16) {
@@ -36,12 +55,7 @@ extension SettingsView {
                         runtimePermissionIssuePanel(runtimeIssue)
                     }
                     if profiles.isEmpty {
-                        ContentUnavailableView(
-                            localization.text("connection.empty.title"),
-                            systemImage: "appletvremote.gen4",
-                            description: Text(localization.text("connection.empty.detail"))
-                        )
-                        .frame(maxWidth: .infinity, minHeight: 240)
+                        emptyConnectionState.frame(maxWidth: .infinity, minHeight: 240)
                     }
                     ForEach(profiles) { profile in
                         connectionDeviceGroup(profile)

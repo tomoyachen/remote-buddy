@@ -22,7 +22,7 @@ extension OnboardingView {
             }
         }
         .onAppear { prepareAutomaticDriverCheck() }
-        .onChange(of: model.audioDevices) { _, _ in prepareAutomaticDriverCheck() }
+        .compatibilityOnChange(of: model.audioDevices) { _ in prepareAutomaticDriverCheck() }
     }
 
     enum MicrophoneSetupState: String { case missing, preparing, failed, ready }

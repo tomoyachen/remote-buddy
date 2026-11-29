@@ -146,7 +146,11 @@ extension SettingsView {
                         settings.updateCustomApplicationProfile(updated)
                     }
                     customApplicationLearningStates[profileID] = target == nil ? .failed : .succeeded
-                    NSApp.activate()
+                    if #available(macOS 14.0, *) {
+                        NSApp.activate()
+                    } else {
+                        NSApp.activate(ignoringOtherApps: true)
+                    }
                 }
             }
         }

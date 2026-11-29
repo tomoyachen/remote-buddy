@@ -23,7 +23,7 @@ App 的 CFBundleShortVersionString 为数字日期（例如 26.10.11），CFBund
 
 Release 提供上述安装包、源码归档与两份更新源，不额外上传 SHA 文件或 TXT 更新摘要。第三方固定版本源码及构建说明见 [source-code.md](source-code.md)。
 
-安装包按 arm64 和 x86_64（文件名 intel）分别提供，要求 macOS 14 或更新版本。App 安装在 `/Applications/Remote Buddy.app`，驱动安装在 `/Library/Audio/Plug-Ins/HAL/RemoteBuddyMic.driver`。程序展示名称仍为 Remote Buddy；发布文件名使用下划线，App 目录保留空格，内部可执行文件为 RemoteBuddy。安装需要管理员授权；仅在首次安装、驱动内容变化或修复损坏的驱动时刷新 Core Audio，短暂中断播放和录音。安装前后会验证驱动签名并比较内容指纹，而非只比较版本号；驱动未变化的重装和 App 升级不会重启音频服务，重新签名的时间戳不影响判断。安装包不自动开启任何系统隐私授权，也不自动启动 App。
+安装包按 arm64 和 x86_64（文件名 intel）分别提供，要求 macOS 13.0 或更新版本。App 安装在 `/Applications/Remote Buddy.app`，驱动安装在 `/Library/Audio/Plug-Ins/HAL/RemoteBuddyMic.driver`。程序展示名称仍为 Remote Buddy；发布文件名使用下划线，App 目录保留空格，内部可执行文件为 RemoteBuddy。安装需要管理员授权；仅在首次安装、驱动内容变化或修复损坏的驱动时刷新 Core Audio，短暂中断播放和录音。安装前后会验证驱动签名并比较内容指纹，而非只比较版本号；驱动未变化的重装和 App 升级不会重启音频服务，重新签名的时间戳不影响判断。安装包不自动开启任何系统隐私授权，也不自动启动 App。
 
 在当前系统卷安装的最后，安装器会对 `/Applications/Remote Buddy.app` 运行 `xattr -dr -s com.apple.quarantine`，清除 App 及内部文件的下载隔离属性；`-s` 避免跟随符号链接修改 App 外的目标。清理失败会记录提示，但不让已经完成的安装失败。此操作不修改证书信任、不授予系统隐私权限，也不改变未公证的发行状态；其他安全拦截仍可能需要用户确认。安装到其他卷时不处理当前系统中的 App。
 

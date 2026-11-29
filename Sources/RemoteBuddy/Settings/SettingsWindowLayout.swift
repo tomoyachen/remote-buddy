@@ -37,11 +37,15 @@ struct AdaptiveSettingsViewport<Content: View>: View {
     var body: some View {
         GeometryReader { proxy in
             let canvas = SettingsWindowLayout.canvasSize(viewport: proxy.size, minimum: minimumSize)
-            ScrollView(axes) {
+            let scrollView = ScrollView(axes) {
                 content()
                     .frame(width: canvas.width, height: canvas.height)
             }
-            .scrollBounceBehavior(.basedOnSize)
+            if #available(macOS 13.3, *) {
+                scrollView.scrollBounceBehavior(.basedOnSize)
+            } else {
+                scrollView
+            }
         }
     }
 }

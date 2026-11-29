@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
+minimum_system_version="$(plutil -extract LSMinimumSystemVersion raw "$root/Resources/Info.plist")"
 metadata="$("$root/scripts/release-metadata.sh")"
 while IFS='=' read -r key value; do export "$key=$value"; done <<< "$metadata"
 mkdir -p "$root/.build" "$root/dist/release"
@@ -24,7 +25,7 @@ cat > "$work/Distribution.xml" <<XML
 <installer-gui-script minSpecVersion="2">
   <title>Uninstall Remote Buddy / 卸载遥控搭子</title>
   <options customize="always" require-scripts="true" hostArchitectures="arm64,x86_64" rootVolumeOnly="true"/>
-  <allowed-os-versions><os-version min="14.0"/></allowed-os-versions>
+  <allowed-os-versions><os-version min="$minimum_system_version"/></allowed-os-versions>
   <domains enable_localSystem="true" enable_currentUserHome="false" enable_anywhere="false"/>
   <welcome file="welcome.html"/>
   <readme file="confirm-uninstall.html"/>
@@ -37,8 +38,8 @@ cat > "$work/Distribution.xml" <<XML
 </installer-gui-script>
 XML
 mkdir -p "$work/resources"
-cat > "$work/resources/welcome.html" <<'HTML'
-<html><meta charset="utf-8"><body style="font:14px -apple-system"><h1>卸载 Remote Buddy / Uninstall</h1><p style="color:#a32626;font-weight:bold">这是卸载包。点击系统的“安装 / Install”将删除 Remote Buddy 和旧版 Voice Input Buddy 的程序和驱动。</p><p><b>This is an UNINSTALLER.</b> The system's “Install” button removes Remote Buddy and the older Voice Input Buddy apps and drivers.</p><p>默认删除当前桌面用户的设置、日志和缓存；在下一步取消勾选该选项即可保留。登录时自动启动也会关闭。</p><p>Personal-data removal is selected by default. Uncheck it to keep settings, logs and caches. Login-at-startup is also disabled.</p><p>适用于 Apple Silicon 与 Intel · Requires macOS 14 or later.</p></body></html>
+cat > "$work/resources/welcome.html" <<HTML
+<html><meta charset="utf-8"><body style="font:14px -apple-system"><h1>卸载 Remote Buddy / Uninstall</h1><p style="color:#a32626;font-weight:bold">这是卸载包。点击系统的“安装 / Install”将删除 Remote Buddy 和旧版 Voice Input Buddy 的程序和驱动。</p><p><b>This is an UNINSTALLER.</b> The system's “Install” button removes Remote Buddy and the older Voice Input Buddy apps and drivers.</p><p>默认删除当前桌面用户的设置、日志和缓存；在下一步取消勾选该选项即可保留。登录时自动启动也会关闭。</p><p>Personal-data removal is selected by default. Uncheck it to keep settings, logs and caches. Login-at-startup is also disabled.</p><p>适用于 Apple Silicon 与 Intel · Requires macOS $minimum_system_version or later.</p></body></html>
 HTML
 cat > "$work/resources/confirm-uninstall.html" <<'HTML'
 <html><meta charset="utf-8"><body style="font:14px -apple-system"><h1>确认卸载范围 / What will be removed</h1><p>此包不安装软件。系统流程仍写“安装”，执行的是以下卸载操作：</p><p>This package installs no software. Installer's fixed labels still say “Install”, but the actions are:</p><ul><li>退出 Remote Buddy 并关闭登录时自动启动 / Quit the app and unregister its login item.</li><li>删除 App 和虚拟麦克风驱动 / Remove the app and virtual microphone driver.</li><li>默认删除当前用户设置、日志、缓存和窗口状态 / Delete personal data unless unchecked.</li></ul><p>请先关闭录音和播放软件，音频服务会短暂重启。删除后由你重新安装。</p><p>Close recording/playback apps first; Core Audio briefly restarts. Reinstall manually when needed.</p></body></html>

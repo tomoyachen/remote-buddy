@@ -155,7 +155,7 @@ def frame(index, progress, total, duration, subtitle=""):
                 text(d, (x+305, 490), "→", 27, GREEN)
         center(d, 1340, 725, "Remote Buddy Mic 是连接两者的虚拟麦克风", 27, GREEN)
     elif kind == "install":
-        card(d, 325, "官网下载适合 Mac 芯片的安装包", "Apple Silicon / Intel · macOS 14+")
+        card(d, 325, "官网下载适合 Mac 芯片的安装包", "Apple Silicon / Intel · macOS 13.0+")
         card(d, 485, "Remote Buddy.app + 虚拟麦克风驱动", "安装后打开应用，按向导检查环境")
         card(d, 645, "在输入工具中选择麦克风", "麦克风：Remote Buddy Mic", GREEN)
     elif kind == "g9n9n":

@@ -130,37 +130,15 @@ def extract_summary_from_release_body(body):
 
 
 def extract_version_from_pkg(pkg_path):
-    """Try to extract CFBundleVersion directly from a .pkg installer bundle."""
-    if not pkg_path or not Path(pkg_path).exists():
+    """Read the build number when the package is available and can be expanded."""
+    if not pkg_path or not Path(pkg_path).is_file():
         return None
     try:
-        with tempfile.TemporaryDirectory() as td:
-            expanded = Path(td) / "expanded"
-            res = subprocess.run(
-                ["pkgutil", "--expand-full", str(pkg_path), str(expanded)],
-                capture_output=True,
-                text=True
-            )
-            if res.returncode == 0:
-                import plistlib
-                candidates = list(expanded.glob("**/Applications/*.app/Contents/Info.plist"))
-                if not candidates:
-                    candidates = list(expanded.glob("**/Contents/Info.plist"))
-                for candidate in candidates:
-                    try:
-                        with open(candidate, "rb") as f:
-                            plist = plistlib.load(f)
-                            pkg_type = plist.get("CFBundlePackageType")
-                            bundle_id = plist.get("CFBundleIdentifier", "")
-                            if pkg_type == "APPL" or bundle_id == "com.zfdang.remote-buddy":
-                                cf_ver = plist.get("CFBundleVersion")
-                                if cf_ver and str(cf_ver).isdigit():
-                                    return str(cf_ver)
-                    except Exception:
-                        continue
-    except Exception:
-        pass
-    return None
+        info = appcast_module.read_packaged_app_info(pkg_path)
+    except (OSError, ValueError, subprocess.CalledProcessError):
+        return None
+    version = str(info.get("CFBundleVersion", ""))
+    return version if version.isdigit() else None
 
 
 def resolve_version(tag, explicit_version=None, target_commitish=None, existing_feed_path=None, pkg_path=None):
@@ -313,6 +291,7 @@ def rebuild(
 
             verify_payload_signature(pkg_path, sig, public_key)
 
+            app_info = appcast_module.read_packaged_app_info(pkg_path)
             dest_appcast = staging_path / f"appcast-{arch}.xml"
             appcast_module.generate(
                 package=pkg_path,
@@ -321,6 +300,7 @@ def rebuild(
                 signature=sig,
                 output=dest_appcast,
                 changes=changes,
+                minimum_system_version=app_info.get("LSMinimumSystemVersion"),
             )
 
         # Verify candidate feeds before publishing

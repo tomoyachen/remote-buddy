@@ -39,4 +39,5 @@ pkgbuild --root "$work/payload" --component-plist "$work/components.plist" \
     --scripts "$work/scripts" --install-location / \
     "$work/component.pkg"
 "$root/scripts/build-installer-product.sh" "$work/component.pkg" \
-    "$root/dist/release/Remote_Buddy_${RELEASE_TAG}_macOS_${RELEASE_ARCH_LABEL}.pkg"
+    "$root/dist/release/Remote_Buddy_${RELEASE_TAG}_macOS_${RELEASE_ARCH_LABEL}.pkg" \
+    "$(plutil -extract LSMinimumSystemVersion raw "$app/Contents/Info.plist")"

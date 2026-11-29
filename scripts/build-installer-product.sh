@@ -5,12 +5,13 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 source "$root/scripts/architecture.sh"
 component="${1:?Component package is required}"
 output="${2:?Output package is required}"
+minimum_system_version="${3:?Minimum macOS version is required}"
 # This helper also runs before the first Swift build in a fresh checkout.
 work="$(mktemp -d "${TMPDIR:-/tmp}/remote-buddy-installer.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 cp "$component" "$work/RemoteBuddyPayload.pkg"
 productbuild --synthesize --package "$work/RemoteBuddyPayload.pkg" "$work/Distribution.xml"
-python3 - "$work/Distribution.xml" "$BUILD_ARCH" <<'PY'
+python3 - "$work/Distribution.xml" "$BUILD_ARCH" "$minimum_system_version" <<'PY'
 import sys
 import xml.etree.ElementTree as ET
 path = sys.argv[1]
@@ -20,6 +21,10 @@ options = root.find('options')
 if options is None:
     options = ET.SubElement(root, 'options')
 options.set('hostArchitectures', sys.argv[2])
+allowed_os_versions = root.find('allowed-os-versions')
+if allowed_os_versions is not None:
+    root.remove(allowed_os_versions)
+ET.SubElement(ET.SubElement(root, 'allowed-os-versions'), 'os-version', {'min': sys.argv[3]})
 ET.SubElement(root, 'title').text = 'Remote Buddy'
 ET.SubElement(root, 'readme', {'file': 'ReadMe.html'})
 # Synthesized package URLs must resolve inside package-path, not a temp path.

@@ -186,7 +186,7 @@ struct OnboardingView: View {
             handleObservedRemoteReport(observation)
             interactionProbe?.lastHandledRemoteReport = observation
         }
-        .onChange(of: settings.selectedRemoteProfileID) { _, _ in
+        .compatibilityOnChange(of: settings.selectedRemoteProfileID) { _ in
             resetRemoteInputProofIfSelectedProfileChanged()
         }
         .onReceive(model.$activeRemoteButtons) { buttons in
@@ -236,15 +236,15 @@ struct OnboardingView: View {
             guard !Task.isCancelled, settings.onboardingStep == step else { return }
             focusedStepTitle = step
         }
-        .onChange(of: settings.onboardingStep) { _, step in
+        .compatibilityOnChange(of: settings.onboardingStep) { step in
             cancelVoiceTestTasks()
             prepareForStep(step)
         }
-        .onChange(of: settings.onboardingVoiceTrigger) { _, _ in
+        .compatibilityOnChange(of: settings.onboardingVoiceTrigger) { _ in
             selectedInputMethodGuideStep = nil
             viewedInputMethodGuideSteps.removeAll()
         }
-        .onChange(of: settings.onboardingVoiceTool) { _, _ in
+        .compatibilityOnChange(of: settings.onboardingVoiceTool) { _ in
             nonTextVoiceToolConfirmed = false
             refreshSelectedVoiceToolRuntimeState()
         }
@@ -252,13 +252,13 @@ struct OnboardingView: View {
 
     var body: some View {
         toolObservedContent
-        .onChange(of: transcript) { _, updatedText in
+        .compatibilityOnChange(of: transcript) { updatedText in
             captureVoiceTranscriptCandidate(updatedText)
         }
-        .onChange(of: nonTextVoiceToolConfirmed) { _, confirmed in
+        .compatibilityOnChange(of: nonTextVoiceToolConfirmed) { confirmed in
             applyNonTextVoiceConfirmationChange(confirmed)
         }
-        .onChange(of: transcriptionAppeared) { _, appeared in
+        .compatibilityOnChange(of: transcriptionAppeared) { appeared in
             guard appeared,
                   voiceSessionEnded,
                   !manualTranscriptInputObserved else { return }
@@ -269,7 +269,7 @@ struct OnboardingView: View {
                 scheduleVoiceCompletionEvaluation(attemptID: voiceAttempt.attemptID)
             }
         }
-        .onChange(of: failureReason) { _, failure in
+        .compatibilityOnChange(of: failureReason) { failure in
             recordFailureTransition(failure)
         }
     }

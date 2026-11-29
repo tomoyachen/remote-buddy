@@ -17,7 +17,7 @@ class AppcastTests(unittest.TestCase):
             package.write_bytes(b'package')
             output = Path(directory) / 'appcast.xml'
             changes = '新增\n- add G9N9N support (#37)\n修复\n- handle <input> & microphone events\n'
-            appcast.generate(package, 'v26-10-14.130', '130', base64.b64encode(bytes(64)).decode(), output, changes)
+            appcast.generate(package, 'v26-10-14.130', '130', base64.b64encode(bytes(64)).decode(), output, changes, minimum_system_version='13.0')
             self.assertEqual(ET.parse(output).find('channel/item/description').text, changes)
             self.assertNotIn('Administrator authorization', output.read_text())
 
@@ -27,9 +27,10 @@ class AppcastTests(unittest.TestCase):
             package.write_bytes(b'test package bytes')
             output = Path(directory) / 'appcast.xml'
             signature = base64.b64encode(bytes(64)).decode()
-            appcast.generate(package, 'v26-10-11.021', '21', signature, output)
+            appcast.generate(package, 'v26-10-11.021', '21', signature, output, minimum_system_version='13.0')
             item = ET.parse(output).find('channel/item')
             self.assertEqual(item.find(f'{{{appcast.SPARKLE}}}version').text, '21')
+            self.assertEqual(item.find(f'{{{appcast.SPARKLE}}}minimumSystemVersion').text, '13.0')
             enclosure = item.find('enclosure')
             self.assertEqual(enclosure.get('length'), str(package.stat().st_size))
             self.assertEqual(item.find(f'{{{appcast.SPARKLE}}}hardwareRequirements').text, 'arm64')
@@ -38,11 +39,11 @@ class AppcastTests(unittest.TestCase):
             for tag, version, sig in [('bad', '21', signature), ('v26-10-11.021', '0', signature),
                                       ('v26-10-11.021', '22', signature), ('v26-10-11.021', '21', 'bad'), ('v26-10-11.022', '22', signature)]:
                 with self.assertRaises(ValueError):
-                    appcast.generate(package, tag, version, sig, output)
+                    appcast.generate(package, tag, version, sig, output, minimum_system_version='13.0')
             legacy_named = Path(directory) / 'Voice_Input_Buddy_v26-10-11.021_macOS_arm64.pkg'
             legacy_named.write_bytes(b'package')
             with self.assertRaises(ValueError):
-                appcast.generate(legacy_named, 'v26-10-11.021', '21', signature, output)
+                appcast.generate(legacy_named, 'v26-10-11.021', '21', signature, output, minimum_system_version='13.0')
 
     def test_display_suffix_wraps_without_wrapping_update_version(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -52,12 +53,12 @@ class AppcastTests(unittest.TestCase):
                 package = Path(directory) / f'Remote_Buddy_{tag}_macOS_arm64.pkg'
                 package.write_bytes(b'package')
                 output = Path(directory) / 'appcast.xml'
-                appcast.generate(package, tag, str(count), signature, output)
+                appcast.generate(package, tag, str(count), signature, output, minimum_system_version='13.0')
                 item = ET.parse(output).find('channel/item')
                 self.assertEqual(item.find(f'{{{appcast.SPARKLE}}}version').text, str(count))
                 self.assertEqual(item.find(f'{{{appcast.SPARKLE}}}shortVersionString').text, tag)
                 with self.assertRaises(ValueError):
-                    appcast.generate(package, tag, str(count + 1), signature, output)
+                    appcast.generate(package, tag, str(count + 1), signature, output, minimum_system_version='13.0')
 
     def test_intel_feed_and_universal_package_rejection(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -65,14 +66,14 @@ class AppcastTests(unittest.TestCase):
             package = Path(directory) / 'Remote_Buddy_v26-10-11.021_macOS_intel.pkg'
             package.write_bytes(b'package')
             output = Path(directory) / 'appcast-intel.xml'
-            appcast.generate(package, 'v26-10-11.021', '21', signature, output)
+            appcast.generate(package, 'v26-10-11.021', '21', signature, output, minimum_system_version='13.0')
             item = ET.parse(output).find('channel/item')
             self.assertIsNone(item.find(f'{{{appcast.SPARKLE}}}hardwareRequirements'))
             self.assertTrue(item.find('enclosure').get('url').endswith('_intel.pkg'))
             universal = package.with_name('Remote_Buddy_v26-10-11.021_macOS.pkg')
             universal.write_bytes(b'package')
             with self.assertRaises(ValueError):
-                appcast.generate(universal, 'v26-10-11.021', '21', signature, output)
+                appcast.generate(universal, 'v26-10-11.021', '21', signature, output, minimum_system_version='13.0')
 
 if __name__ == '__main__':
     unittest.main()
