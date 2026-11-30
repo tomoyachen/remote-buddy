@@ -158,6 +158,11 @@ extension OnboardingView {
             return
         }
 
+        // Discovery stays off until the device step, so on a fresh install no
+        // central manager exists yet and macOS never shows the Bluetooth prompt.
+        if bluetoothAuthorization == .notDetermined {
+            BluetoothPermissionPrompt.request()
+        }
         model.reconnect()
         if bluetoothAuthorization == .denied || bluetoothAuthorization == .restricted {
             openBluetoothPrivacySettings()
@@ -216,5 +221,16 @@ extension OnboardingView {
         } else {
             NSWorkspace.shared.open(url)
         }
+    }
+}
+
+/// Creates a central manager without scanning, solely so macOS asks for Bluetooth access.
+@MainActor
+enum BluetoothPermissionPrompt {
+    private static var manager: CBCentralManager?
+
+    static func request() {
+        guard manager == nil else { return }
+        manager = CBCentralManager(delegate: nil, queue: nil)
     }
 }
