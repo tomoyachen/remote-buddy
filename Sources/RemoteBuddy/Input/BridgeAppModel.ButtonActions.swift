@@ -260,6 +260,9 @@ extension BridgeAppModel {
                     localization: LocalizationStore(settings: settings))
             }
         }
+        if action == .toggleCursorMode {
+            return cursorMode.toggle()
+        }
         guard action == .toggleLongRecording else { return false }
         return toggleLongRecording()
     }

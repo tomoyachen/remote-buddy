@@ -32,6 +32,7 @@ final class BridgeAppModel: ObservableObject, BluetoothRemoteBridgeDelegate {
     let settings: AppSettings
     let commonPhraseStore: CommonPhraseStore
     lazy var commonPhrases = CommonPhraseController(store: commonPhraseStore)
+    let cursorMode = CursorModeController()
     let loginItemService: LoginItemService
 
     var applicationIntegrationStatusGeneration: UInt64 = 0

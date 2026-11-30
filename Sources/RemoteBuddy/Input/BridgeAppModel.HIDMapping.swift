@@ -964,13 +964,18 @@ extension BridgeAppModel {
             self.scheduleRemoteWakeRecovery(profileID: resolvedProfileID, reason: "hid_connected")
         }
         monitor.claimsRuntimeButton = { [weak self] profileID, button in
-            self?.commonPhrases.claims(button, source: Self.commonPhraseHIDSource(profileID)) == true
+            guard let self else { return false }
+            return self.cursorMode.claims(button)
+                || self.commonPhrases.claims(button, source: Self.commonPhraseHIDSource(profileID))
         }
         monitor.onRuntimeButton = { [weak self] profileID, button, phase in
-            self?.commonPhrases.handle(button, phase: phase, source: Self.commonPhraseHIDSource(profileID)) == true
+            guard let self else { return false }
+            if self.cursorMode.handle(button, phase: phase) { return true }
+            return self.commonPhrases.handle(button, phase: phase, source: Self.commonPhraseHIDSource(profileID))
         }
         monitor.onMonitoringInterrupted = { [weak self] in self?.hidMonitoringInterrupted = true }
         monitor.onInputReset = { [weak self] profileID in
+            self?.cursorMode.reset()
             self?.commonPhrases.reset(source: Self.commonPhraseHIDSource(profileID))
         }
         monitor.onStatus = { [weak self, weak monitor] value in
