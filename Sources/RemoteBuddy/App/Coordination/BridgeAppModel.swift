@@ -333,7 +333,7 @@ final class BridgeAppModel: ObservableObject, BluetoothRemoteBridgeDelegate {
             ProcessInfo.processInfo.arguments.contains("--rc003-voice-extension-test") ||
             (Bundle.main.object(forInfoDictionaryKey: "RC003VoiceExtensionTestEnabled") as? Bool == true)
     ) {
-        let settings = settings ?? AppSettings()
+        let settings = settings ?? AppSettings(hidEntryRegistry: .shared)
         self.settings = settings
         self.commonPhraseStore = commonPhraseStore ?? CommonPhraseStore()
         self.audio = audioRuntime ?? AudioRuntime()

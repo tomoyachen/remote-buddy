@@ -1160,6 +1160,17 @@
 "button_mapping.action.restore_default" = "Restore This Trigger";
 "button_mapping.action.restore_default_help" = "Restore the factory default action for this trigger.";
 "button_mapping.action.restore_all_defaults" = "Restore All Button Defaults";
+"button_mapping.hid_entry.title" = "Input Method Key Combinations (HID Level)";
+"button_mapping.hid_entry.hint" = "Input methods such as Doubao listen for modifier + key combinations at the system's lowest level and miss combinations sent the usual way. The remote sends the combinations listed here at the HID level; single keys already use it and need not be added.";
+"button_mapping.hid_entry.voice" = "Voice key";
+"button_mapping.hid_entry.read_only" = "Read-only: follows the voice shortcut setting; the voice key always uses the HID level.";
+"button_mapping.hid_entry.unbound" = "Not mapped";
+"button_mapping.hid_entry.app_binding" = "%@: %@";
+"button_mapping.hid_entry.binding_separator" = ", ";
+"button_mapping.hid_entry.add" = "Add Combination";
+"button_mapping.hid_entry.remove" = "Remove";
+"button_mapping.hid_entry.rejected.duplicate" = "Not added: this combination is already listed.";
+"button_mapping.hid_entry.rejected.single_key" = "No need to add: only combinations with a modifier need adding; single keys and lone modifiers already use the HID level.";
 "button_mapping.restore_all.title" = "Restore All Defaults";
 "button_mapping.restore_all.hint" = "Reset all single click, double click, long press, and custom shortcuts for the current remote to factory defaults.";
 "button_mapping.restore_all.confirm_title" = "Restore All Default Settings?";

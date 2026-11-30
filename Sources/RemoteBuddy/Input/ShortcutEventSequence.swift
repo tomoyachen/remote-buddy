@@ -116,11 +116,23 @@ enum ShortcutEventSequence {
         return true
     }
 
+    /// Input methods such as Doubao watch for hotkeys with an HID-level tap, which runs
+    /// before the session entry point and never sees events posted only there.
+    static func postAtHIDEntry(_ event: CGEvent) -> Bool {
+        postAtHIDEntry(event, eventPoster: { location, event in event.post(tap: location) })
+    }
+
+    static func postAtHIDEntry(_ event: CGEvent, eventPoster: (CGEventTapLocation, CGEvent) -> Void) -> Bool {
+        eventPoster(.cghidEventTap, event)
+        return true
+    }
+
     static func send(
         keyCode: CGKeyCode,
         modifiers requested: CGEventFlags,
         hardwareFlags rawHardwareFlags: @escaping () -> CGEventFlags,
         eventPoster: @escaping (CGEvent) -> Bool,
+        postsAtHIDEntry: Bool = false,
         logger: @escaping (String) -> Void = { AppLogger.shared.write($0) },
         recoveryScheduler: @escaping OperationScheduler = ScheduledOperation.mainQueue
     ) -> Bool {
@@ -157,6 +169,11 @@ enum ShortcutEventSequence {
             }
             return !physicalAtStart.contains(modifier.flag)
         }
+        // HID-entry posting feeds our own modifiers back into later hardware reads; the
+        // session entry does not, so it keeps honoring a modifier pressed mid-sequence.
+        let ownedFlags = postsAtHIDEntry
+            ? owned.reduce(CGEventFlags()) { $0.union($1.flag).union($1.deviceBit) }
+            : []
         var synthetic: CGEventFlags = []
         var attemptedModifiers: [SelectedModifier] = []
 
@@ -173,7 +190,8 @@ enum ShortcutEventSequence {
                 ? []
                 : event.flags.intersection([.maskSecondaryFn, .maskNumericPad])
             // Read again on release: do not clear a physical key pressed mid-sequence.
-            event.flags = synthetic.union(hardwareFlags()).union(intrinsicKeyFlags)
+            let physical = Self.hardwareFlags(hardwareFlags(), excludingOwned: ownedFlags)
+            event.flags = synthetic.union(physical).union(intrinsicKeyFlags)
             event.setIntegerValueField(.eventSourceUserData, value: KeyboardInjector.syntheticEventMarker)
             let accepted = eventPoster(event)
             logger("\(prefix) phase=event key_code=\(code) edge=\(down ? "down" : "up") " +

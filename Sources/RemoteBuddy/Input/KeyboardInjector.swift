@@ -222,6 +222,8 @@ enum KeyboardInjector {
         scrollPoster: ScrollPoster = { postScrollWheel(lines: $0) },
         systemKeyPoster: SystemKeyPoster = postSystemKey,
         shortcutEventPoster: @escaping (CGEvent) -> Bool = ShortcutEventSequence.post,
+        hidEntryShortcutEventPoster: @escaping (CGEvent) -> Bool = ShortcutEventSequence.postAtHIDEntry,
+        usesHIDEntry: (CustomKeyboardShortcut) -> Bool = HIDEntryShortcutRegistry.shared.contains,
         shortcutHardwareFlags: @escaping () -> CGEventFlags = KeyboardHardwareModifierPolicy.currentForMappedAction
     ) -> Bool {
         guard action != .disabled else { return true }
@@ -425,11 +427,14 @@ enum KeyboardInjector {
                     return submitted
                 }
                 if !eventFlags.isEmpty {
+                    let hidEntry = usesHIDEntry(shortcut)
+                    AppLogger.shared.write("SHORTCUT ACTION routing=\(hidEntry ? "hid" : "session") key_code=\(shortcut.keyCode)")
                     return ShortcutEventSequence.send(
                         keyCode: CGKeyCode(shortcut.keyCode),
                         modifiers: eventFlags,
                         hardwareFlags: shortcutHardwareFlags,
-                        eventPoster: shortcutEventPoster
+                        eventPoster: hidEntry ? hidEntryShortcutEventPoster : shortcutEventPoster,
+                        postsAtHIDEntry: hidEntry
                     )
                 }
                 keyPoster(CGKeyCode(shortcut.keyCode), eventFlags)

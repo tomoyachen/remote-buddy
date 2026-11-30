@@ -170,6 +170,7 @@ extension SettingsView {
                             }
 
                             mappingSelectionLockSection
+                            mappingHIDEntryShortcutsSection
                             if editingApplicationBundleID == nil {
                                 mappingResetAllDefaultsSection
                             }

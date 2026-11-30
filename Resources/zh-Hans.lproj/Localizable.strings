@@ -1162,6 +1162,17 @@
 "button_mapping.action.restore_default" = "恢复此项默认";
 "button_mapping.action.restore_default_help" = "将当前触发条件的动作恢复为出厂默认设置。";
 "button_mapping.action.restore_all_defaults" = "恢复所有按键的默认设置";
+"button_mapping.hid_entry.title" = "输入法组合键（硬件层发送）";
+"button_mapping.hid_entry.hint" = "豆包等输入法在系统底层监听「修饰键 + 按键」这类组合键，普通方式发出的组合键它们收不到。遥控器发送这里列出的组合键时会改走硬件层；单个按键本来就走硬件层，无需添加。";
+"button_mapping.hid_entry.voice" = "语音键";
+"button_mapping.hid_entry.read_only" = "只读：跟随「语音热键」设置，语音键始终走硬件层。";
+"button_mapping.hid_entry.unbound" = "未绑定按键";
+"button_mapping.hid_entry.app_binding" = "%@：%@";
+"button_mapping.hid_entry.binding_separator" = "、";
+"button_mapping.hid_entry.add" = "添加组合键";
+"button_mapping.hid_entry.remove" = "移除";
+"button_mapping.hid_entry.rejected.duplicate" = "没有添加：这个组合键已在列表中。";
+"button_mapping.hid_entry.rejected.single_key" = "不用添加：只有带修饰键的组合键需要添加，单个按键和单独的修饰键本来就走硬件层。";
 "button_mapping.restore_all.title" = "恢复所有按键默认设置";
 "button_mapping.restore_all.hint" = "将当前遥控器的所有按键单击、双击、长按及自定义快捷键全部恢复为出厂默认设置。";
 "button_mapping.restore_all.confirm_title" = "确认恢复所有默认设置？";

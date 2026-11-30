@@ -45,6 +45,7 @@ final class AppSettings: ObservableObject {
         static let gainDB = "gainDB"
         static let buttonMappings = "buttonMappings"
         static let customApplicationProfiles = "customApplicationProfiles"
+        static let hidEntryShortcuts = "hidEntryShortcuts"
         static let remoteDeviceProfiles = "remoteDeviceProfiles"
         static let selectedRemoteProfileID = "selectedRemoteProfileID"
         static let applicationLanguage = "applicationLanguage"
@@ -283,6 +284,15 @@ final class AppSettings: ObservableObject {
     @Published var voiceKeyMode: VoiceKeyMode {
         didSet {
             defaults.set(voiceKeyMode.rawValue, forKey: Keys.voiceKeyMode)
+            syncHIDEntryShortcutRegistry()
+        }
+    }
+
+    /// User-added shortcuts posted at the HID entry point; the voice shortcut is always included.
+    @Published var hidEntryShortcuts: [CustomKeyboardShortcut] {
+        didSet {
+            encodeAndSave(hidEntryShortcuts, forKey: Keys.hidEntryShortcuts)
+            syncHIDEntryShortcutRegistry()
         }
     }
 
@@ -504,7 +514,12 @@ final class AppSettings: ObservableObject {
         value.isFinite ? min(24, max(0, value)) : 10
     }
 
-    init(defaults: UserDefaults = .standard) {
+    /// Shortcuts routed at the HID entry. Only the app model's settings feeds the shared
+    /// registry that `KeyboardInjector` reads; other instances keep a private one.
+    let hidEntryRegistry: HIDEntryShortcutRegistry
+
+    init(defaults: UserDefaults = .standard, hidEntryRegistry: HIDEntryShortcutRegistry = HIDEntryShortcutRegistry()) {
+        self.hidEntryRegistry = hidEntryRegistry
         let disabled = Set(defaults.stringArray(forKey: Keys.disabledApplicationIntegrations) ?? [])
             .intersection(Self.allApplicationIntegrationIdentifiers)
         enabledApplicationIntegrations = Self.allApplicationIntegrationIdentifiers.subtracting(disabled)
@@ -532,6 +547,13 @@ final class AppSettings: ObservableObject {
         customApplicationProfiles = Self.decodeSetting(
             [CustomApplicationProfile].self,
             forKey: Keys.customApplicationProfiles,
+            from: defaults,
+            corrupted: &corruptedKeys
+        ) ?? []
+
+        hidEntryShortcuts = Self.decodeSetting(
+            [CustomKeyboardShortcut].self,
+            forKey: Keys.hidEntryShortcuts,
             from: defaults,
             corrupted: &corruptedKeys
         ) ?? []
@@ -642,5 +664,77 @@ final class AppSettings: ObservableObject {
         }
         corruptedSettingKeys = corruptedKeys
         if shouldSeedSecondaryBindings { saveButtonMappings() }
+        syncHIDEntryShortcutRegistry()
+    }
+
+    /// The voice key's shortcut, shown read-only in the HID-entry list.
+    var voiceHIDEntryShortcut: CustomKeyboardShortcut? {
+        if case let .shortcut(shortcut) = voiceKeyMode { return shortcut }
+        return nil
+    }
+
+    enum HIDEntryAddResult: Equatable {
+        case added
+        case duplicate
+        /// Single keys and lone modifiers are always posted at the HID entry already.
+        case alreadyHIDEntry
+    }
+
+    @discardableResult
+    func addHIDEntryShortcut(_ shortcut: CustomKeyboardShortcut) -> HIDEntryAddResult {
+        guard shortcut.standaloneModifier == nil, !shortcut.cgEventFlags.isEmpty else { return .alreadyHIDEntry }
+        let key = shortcut.routingKey
+        guard voiceHIDEntryShortcut?.routingKey != key,
+              !hidEntryShortcuts.contains(where: { $0.routingKey == key }) else { return .duplicate }
+        hidEntryShortcuts.append(shortcut)
+        return .added
+    }
+
+    func removeHIDEntryShortcut(_ shortcut: CustomKeyboardShortcut) {
+        hidEntryShortcuts.removeAll { $0.routingKey == shortcut.routingKey }
+    }
+
+    struct HIDEntryBinding: Equatable {
+        let button: RemoteButton
+        let trigger: ButtonTrigger
+        /// Application profile name when the binding exists only as a per-application override.
+        let applicationName: String?
+    }
+
+    /// Selected-remote mappings that send this shortcut, including per-application overrides.
+    func boundButtonTriggers(for shortcut: CustomKeyboardShortcut) -> [HIDEntryBinding] {
+        let key = shortcut.routingKey
+        func sends(_ configured: ConfiguredButtonAction) -> Bool {
+            configured.action == .customShortcut && configured.shortcut?.routingKey == key
+        }
+        let profileID = selectedRemoteProfileID
+        var bindings: [HIDEntryBinding] = []
+        for button in RemoteButton.allCases {
+            for trigger in ButtonTrigger.allCases {
+                let base = configuredAction(for: button, trigger: trigger)
+                if sends(base) {
+                    bindings.append(HIDEntryBinding(button: button, trigger: trigger, applicationName: nil))
+                }
+                for (bundleID, profile) in applicationButtonProfiles.sorted(by: { $0.key < $1.key }) {
+                    let scoped = configuredAction(
+                        for: button,
+                        trigger: trigger,
+                        profileID: profileID,
+                        applicationScope: .fixed(bundleID)
+                    )
+                    guard scoped != base, sends(scoped) else { continue }
+                    bindings.append(HIDEntryBinding(
+                        button: button,
+                        trigger: trigger,
+                        applicationName: ApplicationButtonProfiles.displayName(bundleID: bundleID, profile: profile)
+                    ))
+                }
+            }
+        }
+        return bindings
+    }
+
+    func syncHIDEntryShortcutRegistry() {
+        hidEntryRegistry.update(hidEntryShortcuts + [voiceHIDEntryShortcut].compactMap { $0 })
     }
 }

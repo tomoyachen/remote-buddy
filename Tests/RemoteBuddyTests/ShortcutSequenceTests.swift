@@ -18,6 +18,63 @@ struct ShortcutSequenceTests {
         }
     }
 
+    @Test(arguments: [true, false])
+    func customShortcutRoutingFollowsHIDEntryList(listed: Bool) {
+        var hidEvents = 0
+        var sessionEvents = 0
+        let shortcut = CustomKeyboardShortcut(keyCode: 50, modifierFlags: [.option], keyLabel: "`")
+        #expect(KeyboardInjector.send(
+            .customShortcut,
+            shortcut: shortcut,
+            accessibilityTrusted: { true },
+            secureInputEnabled: { false },
+            shortcutEventPoster: { _ in sessionEvents += 1; return true },
+            hidEntryShortcutEventPoster: { _ in hidEvents += 1; return true },
+            usesHIDEntry: { _ in listed },
+            shortcutHardwareFlags: { [] }
+        ))
+        #expect(hidEvents == (listed ? 4 : 0))
+        #expect(sessionEvents == (listed ? 0 : 4))
+    }
+
+    @Test func hidEntryPostingUsesTheHIDTap() {
+        var locations: [CGEventTapLocation] = []
+        let event = CGEvent(keyboardEventSource: nil, virtualKey: 50, keyDown: true)!
+        #expect(ShortcutEventSequence.postAtHIDEntry(event, eventPoster: { location, _ in locations.append(location) }))
+        #expect(locations == [.cghidEventTap])
+    }
+
+    @Test func hidEntryShortcutReleasesOptionDespiteHardwareFeedback() {
+        var hardware: CGEventFlags = []
+        var posted: [Posted] = []
+        let requested: CGEventFlags = [.maskAlternate, CGEventFlags(rawValue: 0x0020)]
+        #expect(ShortcutEventSequence.send(keyCode: 50, modifiers: requested,
+            hardwareFlags: { hardware }, eventPoster: { event in
+                ShortcutEventSequence.postAtHIDEntry(event, eventPoster: { _, submitted in
+                    // HID-entry events become visible to the next hardware read.
+                    hardware = submitted.flags
+                    posted.append(Posted(submitted))
+                })
+            }, postsAtHIDEntry: true, logger: { _ in }))
+        #expect(posted.map(\.code) == [58, 50, 50, 58])
+        #expect(posted[1].flags.contains(.maskAlternate))
+        #expect(!posted[3].flags.contains(.maskAlternate))
+        #expect(!hardware.contains(.maskAlternate))
+    }
+
+    @Test func sessionShortcutKeepsAModifierPhysicallyPressedMidSequence() {
+        var reads = 0
+        var posted: [Posted] = []
+        let requested: CGEventFlags = [.maskAlternate, CGEventFlags(rawValue: 0x0020)]
+        // Physical left Option goes down after the synthetic press was decided.
+        #expect(ShortcutEventSequence.send(keyCode: 50, modifiers: requested, hardwareFlags: {
+            reads += 1
+            return reads <= 2 ? [] : [.maskAlternate, CGEventFlags(rawValue: 0x0020)]
+        }, eventPoster: { posted.append(Posted($0)); return true }, logger: { _ in }))
+        #expect(posted.map(\.code) == [58, 50, 50, 58])
+        #expect(posted[3].flags.contains(.maskAlternate))
+    }
+
     @Test func shortcutDoesNotFeedSyntheticOptionBackIntoHardwareState() {
         var hardware: CGEventFlags = []
         var session: CGEventFlags = []
@@ -285,6 +342,7 @@ struct ShortcutSequenceTests {
                 accessibilityTrusted: { true },
                 secureInputEnabled: { false },
                 shortcutEventPoster: { posted.append(Posted($0)); return true },
+                usesHIDEntry: { _ in false },
                 shortcutHardwareFlags: { [] }
             ))
             #expect(posted.map(\.code) == [59, expectedArrowCode, expectedArrowCode, 59])

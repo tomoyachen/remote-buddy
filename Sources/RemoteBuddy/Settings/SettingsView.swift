@@ -36,6 +36,8 @@ struct SettingsView: View {
     @State var shortcutCaptureAction: ButtonAction = .customShortcut
     @State var applicationShortcutCaptureProfileID: UUID?
     @State var shortcutCaptureFeedback: ShortcutCaptureFeedback?
+    @State var isPresentingHIDEntryShortcutEditor = false
+    @State var hidEntryShortcutFeedback: String?
     @State var openURLTestFeedback: OpenURLTestFeedback?
     @State var customApplicationLearningStates: [UUID: CustomApplicationLearningState] = [:]
     @State var bluetoothAuthorization: CBManagerAuthorization
